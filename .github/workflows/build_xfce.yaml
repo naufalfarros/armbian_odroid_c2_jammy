@@ -6,15 +6,31 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
-      - uses: armbian/build@main
-        env:
-          DESKTOP_ENVIRONMENT_CONFIG_NAME: "config_base"
+      - name: Clone Armbian Build v24.11
+        run: git clone --depth=1 --branch=v24.11 https://github.com/armbian/build
+
+      - name: Install requirements
+        working-directory: build
+        run: sudo ./compile.sh requirements
+
+      - name: Build ODROID-C2 Jammy XFCE
+        working-directory: build
+        run: |
+          ./compile.sh build \
+            BOARD=odroidc2 \
+            BRANCH=current \
+            RELEASE=jammy \
+            BUILD_MINIMAL=no \
+            BUILD_DESKTOP=yes \
+            DESKTOP_ENVIRONMENT=xfce \
+            DESKTOP_ENVIRONMENT_CONFIG_NAME=config_base \
+            KERNEL_CONFIGURE=no \
+            COMPRESS_OUTPUTIMAGE=sha,img,xz \
+            EXPERT=yes
+
+      - name: Upload image to Release
+        uses: ncipollo/release-action@v1
         with:
-          armbian_token: ${{ secrets.GITHUB_TOKEN }}
-          armbian_branch: "v24.11"
-          armbian_board: "odroidc2"
-          armbian_release: "jammy"
-          armbian_kernel_branch: "current"
-          armbian_target: "build"
-          armbian_ui: "xfce"
-          armbian_runner_clean: "yes"
+          artifacts: "build/output/images/*"
+          tag: "odroidc2-jammy-xfce"
+          token: ${{ secrets.GITHUB_TOKEN }}
