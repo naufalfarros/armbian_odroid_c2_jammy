@@ -1,0 +1,44 @@
+name: Build Armbian XFCE T95 Max 4GB/64GB (Allwinner H6)
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Tambah swap 4GB untuk mencegah kehabisan memori
+        run: |
+          sudo fallocate -l 4G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+
+      - name: Siapkan userpatches untuk T95 Max 4GB
+        run: |
+          mkdir -p userpatches
+          cat << 'EOF' > userpatches/customize-image.sh
+          #!/bin/bash
+          # Hapus batas mem=2048M dan bootsplash di extlinux.conf jika ada
+          if [ -f /boot/extlinux/extlinux.conf ]; then
+            sed -i 's/mem=2048M //g; s/ mem=2048M//g; s/mem=2048M//g' /boot/extlinux/extlinux.conf
+            sed -i 's/bootsplash.bootfile=bootsplash.armbian //g; s/ bootsplash.bootfile=bootsplash.armbian//g; s/bootsplash.bootfile=bootsplash.armbian//g' /boot/extlinux/extlinux.conf
+            update-initramfs -u || true
+          fi
+
+          # Freeze paket kernel/firmware agar WiFi & Ethernet tidak rusak saat apt upgrade
+          for pkg in $(dpkg-query -W -f='${Package}\n' | grep -E '^(linux-(image|dtb|u-boot)|armbian-bsp-cli|armbian-firmware)'); do
+            apt-mark hold "$pkg" || true
+          done
+          EOF
+          chmod +x userpatches/customize-image.sh
+
+      - uses: armbian/build@main
+        with:
+          armbian_token: ${{ secrets.GITHUB_TOKEN }}
+          armbian_branch: "main"
+          armbian_board: "inovato-quadra"
+          armbian_release: "bookworm"
+          armbian_kernel_branch: "current"
+          armbian_target: "build"
+          armbian_ui: "xfce"
+          armbian_runner_clean: "yes"
