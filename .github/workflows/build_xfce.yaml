@@ -1,17 +1,25 @@
+
 name: Build Armbian ODROID-C2 Jammy XFCE
+
 on:
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-24.04
+
     steps:
       - name: Clone Armbian Build v24.11
-        run: git clone --depth=1 --branch=v24.11 https://github.com/armbian/build
+        run: |
+          git clone --depth=1 --branch=v24.11 \
+            https://github.com/armbian/build
 
       - name: Install requirements
         working-directory: build
-        run: sudo ./compile.sh requirements
+        run: ./compile.sh requirements
 
       - name: Build ODROID-C2 Jammy XFCE
         working-directory: build
