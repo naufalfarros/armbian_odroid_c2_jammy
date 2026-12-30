@@ -1,4 +1,4 @@
-name: Build Armbian 24.11.1 T95 Max 4GB (Allwinner H6)
+name: Backup Build Armbian 24.11.1 T95 Max 4GB (Allwinner H6)
 
 on:
   workflow_dispatch:
