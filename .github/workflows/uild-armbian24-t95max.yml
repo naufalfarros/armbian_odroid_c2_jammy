@@ -85,6 +85,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y debian-archive-keyring gnupg
+          sudo mkdir -p /root/.gnupg
+          sudo chmod 700 /root/.gnupg
           sudo gpg --no-default-keyring --keyring /usr/share/keyrings/debian-archive-keyring.gpg \
             --keyserver keyserver.ubuntu.com --recv-keys F8D2585B8783D481
 
