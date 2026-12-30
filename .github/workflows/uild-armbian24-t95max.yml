@@ -1,0 +1,111 @@
+name: Build Armbian 24.11.1 T95 Max 4GB (Allwinner H6)
+
+on:
+  workflow_dispatch:
+    inputs:
+      ui:
+        description: "Jenis UI image"
+        required: true
+        type: choice
+        default: "minimal"
+        options:
+          - minimal
+          - server
+          - xfce
+      remove_mem_limit:
+        description: "Hapus mem=2048M di SRC_CMDLINE (matikan jika ingin tes boot aman dulu)"
+        required: true
+        type: boolean
+        default: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Kosongkan disk space runner
+        uses: descriptinc/free-disk-space@v1.3.1
+        with:
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          swap-storage: true
+
+      - name: Tambah swap 4GB
+        run: |
+          sudo fallocate -l 4G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+
+      - name: Checkout armbian/build v24.11.1 (kernel 6.6.60)
+        uses: actions/checkout@v4
+        with:
+          repository: armbian/build
+          ref: v24.11.1
+          fetch-depth: 0
+          path: build
+
+      - name: Terapkan patch T95 Max 4GB & userpatches
+        run: |
+          # Di v24.11.1, SRC_CMDLINE default:
+          # "console=ttyS0,115200 console=tty0 mem=2048M video=HDMI-A-1:e"
+          if [ "${{ inputs.remove_mem_limit }}" = "true" ]; then
+            sed -i 's/ mem=2048M//g; s/mem=2048M //g; s/mem=2048M//g' build/config/boards/inovato-quadra.conf
+          fi
+          echo "=== innovato-quadra.conf ==="
+          cat build/config/boards/inovato-quadra.conf
+
+          # Letakkan langsung di build/userpatches/ agar pasti dijalankan saat build
+          mkdir -p build/userpatches
+          cat << 'EOF' > build/userpatches/customize-image.sh
+          #!/bin/bash
+          set -e
+
+          # Freeze paket kernel/bootloader/firmware agar WiFi & Ethernet tidak rusak saat apt upgrade
+          for pkg in $(dpkg-query -W -f='${Package}\n' | grep -E '^(linux-(image|dtb|u-boot)|armbian-bsp-cli|armbian-firmware)'); do
+            apt-mark hold "$pkg" || true
+          done
+          EOF
+          chmod +x build/userpatches/customize-image.sh
+
+      - name: Build Armbian 24.11.1 image
+        run: |
+          cd build
+          if [ "${{ inputs.ui }}" = "minimal" ]; then
+            BUILD_DESKTOP="no"
+            BUILD_MINIMAL="yes"
+            DESKTOP_ARGS=""
+          elif [ "${{ inputs.ui }}" = "server" ]; then
+            BUILD_DESKTOP="no"
+            BUILD_MINIMAL="no"
+            DESKTOP_ARGS=""
+          else
+            BUILD_DESKTOP="yes"
+            BUILD_MINIMAL="no"
+            DESKTOP_ARGS='DESKTOP_ENVIRONMENT=xfce DESKTOP_APPGROUPS_SELECTED="" DESKTOP_ENVIRONMENT_CONFIG_NAME=config_base'
+          fi
+
+          ./compile.sh build \
+            REVISION="24.11.1" \
+            BOARD="inovato-quadra" \
+            BRANCH="current" \
+            RELEASE="bookworm" \
+            KERNEL_CONFIGURE="no" \
+            BUILD_DESKTOP="${BUILD_DESKTOP}" \
+            BUILD_MINIMAL="${BUILD_MINIMAL}" \
+            ${DESKTOP_ARGS} \
+            COMPRESS_OUTPUTIMAGE="sha,img,xz" \
+            EXPERT="yes"
+
+      - name: Upload image sebagai artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Armbian-24.11.1-T95Max-H6-${{ inputs.ui }}
+          path: build/output/images/*
+          if-no-files-found: error
+          retention-days: 14
