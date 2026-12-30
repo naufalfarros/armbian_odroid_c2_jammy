@@ -1,4 +1,4 @@
-name: Build Armbian XFCE T95 Max 4GB/64GB (Allwinner H6)
+name: Build Armbian T95 Max 4GB/64GB XFCE (Allwinner H6)
 on:
   workflow_dispatch:
 
@@ -8,10 +8,10 @@ jobs:
     steps:
       - name: Tambah swap 4GB untuk mencegah kehabisan memori
         run: |
-          sudo fallocate -l 4G /swapfile
-          sudo chmod 600 /swapfile
-          sudo mkswap /swapfile
-          sudo swapon /swapfile
+          sudo fallocate -l 4G /swapfile2
+          sudo chmod 600 /swapfile2
+          sudo mkswap /swapfile2
+          sudo swapon /swapfile2
 
       - name: Siapkan userpatches untuk T95 Max 4GB
         run: |
