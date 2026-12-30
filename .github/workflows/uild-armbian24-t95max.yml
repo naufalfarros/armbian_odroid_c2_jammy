@@ -92,6 +92,7 @@ jobs:
 
       - name: Build Armbian 24.11.1 image
         run: |
+          sudo pip3 install --upgrade packaging
           cd build
           if [ "${{ inputs.ui }}" = "minimal" ]; then
             BUILD_DESKTOP="no"
