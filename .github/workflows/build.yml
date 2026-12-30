@@ -9,9 +9,10 @@ jobs:
       - uses: armbian/build@main
         with:
           armbian_token: ${{ secrets.GITHUB_TOKEN }}
+          armbian_branch: "v24.11"
           armbian_board: "odroidc2"
           armbian_release: "jammy"
           armbian_kernel_branch: "current"
           armbian_target: "build"
-          armbian_ui: "minimal" # Gunakan "minimal" atau "server" agar ringan untuk ROS2
+          armbian_ui: "minimal"
           armbian_runner_clean: "yes"
