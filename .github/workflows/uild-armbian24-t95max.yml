@@ -1,8 +1,16 @@
-name: Build Armbian 24.11.1 T95 Max 4GB (Allwinner H6)
+name: Build Armbian Bookworm 24.11.1 T95 Max 4GB (Allwinner H6)
 
 on:
   workflow_dispatch:
     inputs:
+      release:
+        description: "OS target (bookworm atau jammy)"
+        required: true
+        type: choice
+        default: "bookworm"
+        options:
+          - bookworm
+          - jammy
       ui:
         description: "Jenis UI image"
         required: true
@@ -20,13 +28,13 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     permissions:
       contents: write
 
     steps:
       - name: Kosongkan disk space runner
-        uses: descriptinc/free-disk-space@1b4b157593c6801212a2ed488c205e0a810b4592
+        uses: descriptinc/free-disk-space@1b4b157593c6801212a2ed488c205e0a810b4592 # main
         with:
           android: true
           dotnet: true
@@ -35,12 +43,12 @@ jobs:
           docker-images: true
           swap-storage: true
 
-      - name: Tambah swap 4GB
+      - name: Tambah swap ekstra 4GB (/swapfile2)
         run: |
-          sudo fallocate -l 4G /swapfile
-          sudo chmod 600 /swapfile
-          sudo mkswap /swapfile
-          sudo swapon /swapfile
+          sudo fallocate -l 4G /swapfile2
+          sudo chmod 600 /swapfile2
+          sudo mkswap /swapfile2
+          sudo swapon /swapfile2
 
       - name: Checkout armbian/build v24.11.1 (kernel 6.6.60)
         uses: actions/checkout@v4
@@ -52,15 +60,14 @@ jobs:
 
       - name: Terapkan patch T95 Max 4GB & userpatches
         run: |
-          # Di v24.11.1, SRC_CMDLINE default:
-          # "console=ttyS0,115200 console=tty0 mem=2048M video=HDMI-A-1:e"
+          # Hapus mem=2048M langsung dari SRC_CMDLINE jika dipilih
           if [ "${{ inputs.remove_mem_limit }}" = "true" ]; then
             sed -i 's/ mem=2048M//g; s/mem=2048M //g; s/mem=2048M//g' build/config/boards/inovato-quadra.conf
           fi
           echo "=== innovato-quadra.conf ==="
           cat build/config/boards/inovato-quadra.conf
 
-          # Letakkan langsung di build/userpatches/ agar pasti dijalankan saat build
+          # Taruh langsung di build/userpatches/ agar pasti dieksekusi
           mkdir -p build/userpatches
           cat << 'EOF' > build/userpatches/customize-image.sh
           #!/bin/bash
@@ -72,6 +79,14 @@ jobs:
           done
           EOF
           chmod +x build/userpatches/customize-image.sh
+
+      - name: Update debian-archive-keyring (untuk bookworm)
+        if: inputs.release == 'bookworm'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y debian-archive-keyring gnupg
+          sudo gpg --no-default-keyring --keyring /usr/share/keyrings/debian-archive-keyring.gpg \
+            --keyserver keyserver.ubuntu.com --recv-keys F8D2585B8783D481
 
       - name: Build Armbian 24.11.1 image
         run: |
@@ -91,10 +106,11 @@ jobs:
           fi
 
           ./compile.sh build \
+            PREFER_DOCKER="no" \
             REVISION="24.11.1" \
             BOARD="inovato-quadra" \
             BRANCH="current" \
-            RELEASE="bookworm" \
+            RELEASE="${{ inputs.release }}" \
             KERNEL_CONFIGURE="no" \
             BUILD_DESKTOP="${BUILD_DESKTOP}" \
             BUILD_MINIMAL="${BUILD_MINIMAL}" \
@@ -105,7 +121,7 @@ jobs:
       - name: Upload image sebagai artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Armbian-24.11.1-T95Max-H6-${{ inputs.ui }}
+          name: Armbian-24.11.1-T95Max-H6-${{ inputs.release }}-${{ inputs.ui }}
           path: build/output/images/*
           if-no-files-found: error
           retention-days: 14
