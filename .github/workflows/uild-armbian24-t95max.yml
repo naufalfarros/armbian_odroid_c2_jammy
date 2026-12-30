@@ -20,13 +20,13 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
 
     steps:
       - name: Kosongkan disk space runner
-        uses: descriptinc/free-disk-space@v1.3.1
+        uses: descriptinc/free-disk-space@1b4b157593c6801212a2ed488c205e0a810b4592
         with:
           android: true
           dotnet: true
