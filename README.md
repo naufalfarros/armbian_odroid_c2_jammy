@@ -1,0 +1,1 @@
+# armbian_odroid_c2_jammy
