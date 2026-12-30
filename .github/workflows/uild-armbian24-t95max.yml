@@ -92,7 +92,8 @@ jobs:
 
       - name: Build Armbian 24.11.1 image
         run: |
-          sudo pip3 install --upgrade packaging
+          sudo dpkg --remove --force-depends python3-packaging || true
+          sudo /usr/bin/python3 -m pip install --upgrade "packaging>=26.2"
           cd build
           if [ "${{ inputs.ui }}" = "minimal" ]; then
             BUILD_DESKTOP="no"
