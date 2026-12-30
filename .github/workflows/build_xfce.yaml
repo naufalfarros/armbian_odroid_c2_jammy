@@ -1,4 +1,4 @@
-name: Build Armbian ODROID-C2 Jammy (ROS2 Humble)
+name: Build Armbian ODROID-C2 Jammy XFCE
 on:
   workflow_dispatch:
 
@@ -6,6 +6,11 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
+      - name: Set default desktop config untuk XFCE
+        run: |
+          mkdir -p userpatches
+          echo 'DESKTOP_ENVIRONMENT_CONFIG_NAME="config_base"' > userpatches/config-default.conf
+
       - uses: armbian/build@main
         with:
           armbian_token: ${{ secrets.GITHUB_TOKEN }}
