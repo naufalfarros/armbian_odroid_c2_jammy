@@ -6,6 +6,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      - name: Tambah swap 4GB untuk mencegah kehabisan memori
+        run: |
+          sudo fallocate -l 4G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+
       - name: Siapkan userpatches untuk T95 Max 4GB
         run: |
           mkdir -p userpatches
